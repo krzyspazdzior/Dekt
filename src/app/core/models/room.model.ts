@@ -22,8 +22,12 @@ export interface PlaybackState {
 }
 
 export interface VotingState {
-  skipVotes: string[];
+  yesVotes: string[];
+  noVotes: string[];
   threshold: number;
+  isVotingActive: boolean;
+  startedBy: string;
+  targetVideoId: string;
 }
 
 
@@ -32,4 +36,6 @@ export interface Room {
   playback: PlaybackState;
   queue: VideoItem[];
   voting: VotingState;
+  members: string[]; // Lista ID osób w pokoju
+  emptySince: number | null; // Czas od kiedy pusto
 }

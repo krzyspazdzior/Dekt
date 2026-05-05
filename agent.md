@@ -1,3 +1,5 @@
+Project name: Dekt
+
 Agent Guidelines & Technical Specification
 Core Mission
 Build a high-performance, real-time video synchronization engine using Angular and Firebase. Focus strictly on functional logic, API compliance, and data integrity. UI/UX is secondary to the technical implementation of the synchronization and voting systems.
