@@ -1,0 +1,8 @@
+<div class="player-wrapper">
+  <div [id]="playerId"></div>
+  
+  <!-- Transparent overlay to block manual interactions for non-owners -->
+  @if (!showControls) {
+    <div class="blocker-overlay"></div>
+  }
+</div>

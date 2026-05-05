@@ -1,0 +1,208 @@
+<div class="room-container">
+  @if (room() === null) {
+    <div class="loading">
+      <p>Loading room...</p>
+    </div>
+  } @else if (room() === undefined) {
+    <div class="error-container">
+      <h2>404 - Room Not Found</h2>
+      <p>This room might have expired after 5 minutes of inactivity.</p>
+      <button (click)="goHome()">Back to Home</button>
+    </div>
+  } @else {
+    <div class="layout">
+      <div class="main-content">
+        <header class="room-header">
+          <div class="header-top">
+            <div class="title-area">
+              <h2>Room: {{ room()?.roomConfig?.id }}</h2>
+              <button class="invite-btn" (click)="copyInviteLink()" [class.success]="copySuccess()">
+                {{ copySuccess() ? '✅ Copied!' : '🔗 Copy Invite Link' }}
+              </button>
+              @if (isOwner()) {
+                <button class="settings-trigger-btn" (click)="toggleSettings()">⚙️ Settings</button>
+              }
+            </div>
+            <button class="exit-btn" (click)="exitRoom()">🚪 Exit Room</button>
+          </div>
+          <div class="add-video">
+            <input [(ngModel)]="newVideoUrl" placeholder="Paste YouTube link here..." (keyup.enter)="addVideo()" [disabled]="!canQueue()" />
+            <button (click)="addVideo()" [disabled]="isLoadingVideo() || !canQueue()">Add to Queue</button>
+          </div>
+          @if (errorMessage()) {
+            <p class="error-msg">{{ errorMessage() }}</p>
+          }
+        </header>
+        
+        <app-youtube-player 
+          [videoId]="room()?.playback?.currentVideoId || null"
+          [showControls]="canControlPlayback()"
+          (stateChange)="onPlayerStateChange($event)"
+          (timeUpdate)="onPlayerTimeUpdate($event)"
+          #player>
+        </app-youtube-player>
+
+        <div class="status-bar">
+          Status: <strong>{{ room()?.playback?.status }}</strong> |
+          Owner: {{ isOwner() ? 'YES (You)' : 'NO' }} |
+          Members: {{ room()?.members?.length || 0 }}
+          @if (userRole(); as role) {
+            | <span class="role-badge" [style.background-color]="role.color">Role: {{ role.name }}</span>
+          }
+        </div>
+
+        <div class="voting-section">
+          <button class="vote-btn" 
+                  [class.voted]="hasVoted()" 
+                  (click)="toggleVote()"
+                  [disabled]="!canVote() || !hasNextVideo()">
+            ⏭️ Skip ({{ room()?.voting?.yesVotes?.length || 0 }}/{{ minVotesRequired() }})
+          </button>
+          @if (!canVote() && room()?.settings?.voteSkipEnabled) {
+            <span class="lock-hint">🔒 No voting permissions</span>
+          }
+        </div>
+      </div>
+
+      <div class="sidebar">
+        <!-- QUEUE -->
+        <section class="sidebar-section">
+          <h3>Queue ({{ room()?.queue?.length || 0 }})</h3>
+          <div class="queue-list">
+            @for (video of room()?.queue; track video.videoId) {
+              <div class="queue-item" [class.active]="video.videoId === room()?.playback?.currentVideoId">
+                <div class="video-info">
+                  <span class="title" [title]="video.title">{{ video.title }}</span>
+                  <span class="duration">{{ video.duration }}s</span>
+                </div>
+                @if (canControlPlayback() && video.videoId !== room()?.playback?.currentVideoId) {
+                  <button class="play-btn" (click)="playVideo(video)">▶ Play</button>
+                }
+              </div>
+            } @empty {
+              <p class="empty-msg">Queue is empty.</p>
+            }
+          </div>
+        </section>
+
+        <!-- CHAT -->
+        <section class="sidebar-section chat-section">
+          <h3>Chat</h3>
+          <div class="messages-container" #scrollContainer>
+            @for (msg of room()?.messages; track msg.id) {
+              <div class="message" [class.own-message]="msg.userId === myUserId">
+                <span class="user">{{ msg.userName }}:</span>
+                <span class="text">{{ msg.text }}</span>
+              </div>
+            } @empty {
+              <p class="empty-msg">Say hello!</p>
+            }
+          </div>
+          <div class="chat-input">
+            <input [(ngModel)]="newMessage" placeholder="Type a message..." (keyup.enter)="sendMessage()" [disabled]="!permissions().canChat" />
+            <button (click)="sendMessage()" [disabled]="!permissions().canChat">🚀</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    @if (isSettingsOpen()) {
+      <div class="modal-overlay" (click)="toggleSettings()">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+          <header class="modal-header">
+            <h2>Room Settings</h2>
+            <button class="close-btn" (click)="toggleSettings()">✕</button>
+          </header>
+
+          <nav class="modal-tabs">
+            <button [class.active]="activeTab() === 'general'" (click)="activeTab.set('general')">⚙️ General</button>
+            <button [class.active]="activeTab() === 'roles'" (click)="activeTab.set('roles')">🎭 Roles</button>
+            <button [class.active]="activeTab() === 'members'" (click)="activeTab.set('members')">👥 Members</button>
+          </nav>
+
+          <div class="modal-body">
+            <!-- TAB: GENERAL -->
+            @if (activeTab() === 'general') {
+              <div class="settings-group">
+                <h3>Global</h3>
+                <div class="setting-item">
+                  <label>Enable VoteSkip</label>
+                  <input type="checkbox" [ngModel]="room()?.settings?.voteSkipEnabled" (ngModelChange)="updateRoomSettings('voteSkipEnabled', $event)" />
+                </div>
+              </div>
+
+              <div class="settings-group">
+                <h3>Default User Permissions</h3>
+                <div class="setting-item">
+                  <label>Can Queue Videos</label>
+                  <input type="checkbox" [ngModel]="room()?.settings?.defaultPermissions?.canQueue" (ngModelChange)="updateDefaultPermission('canQueue', $event)" />
+                </div>
+                <div class="setting-item">
+                  <label>Can Vote (Skip)</label>
+                  <input type="checkbox" [ngModel]="room()?.settings?.defaultPermissions?.canVote" (ngModelChange)="updateDefaultPermission('canVote', $event)" />
+                </div>
+                <div class="setting-item">
+                  <label>Can Use Chat</label>
+                  <input type="checkbox" [ngModel]="room()?.settings?.defaultPermissions?.canChat" (ngModelChange)="updateDefaultPermission('canChat', $event)" />
+                </div>
+              </div>
+            }
+
+            <!-- TAB: ROLES -->
+            @if (activeTab() === 'roles') {
+              <div class="roles-manager">
+                <button class="add-role-btn" (click)="createRole()">+ Create New Role</button>
+                <div class="roles-list">
+                  @for (role of room()?.roles; track role.id) {
+                    <div class="role-editor">
+                      <div class="role-header">
+                        <input [(ngModel)]="role.name" (blur)="updateRoomRoles()" placeholder="Role Name" />
+                        <input type="color" [(ngModel)]="role.color" (change)="updateRoomRoles()" />
+                        <button class="del-role-btn" (click)="deleteRole(role.id)">🗑️</button>
+                      </div>
+                      <div class="role-perms">
+                        <label><input type="checkbox" [(ngModel)]="role.permissions.canQueue" (change)="updateRoomRoles()" /> Queue</label>
+                        <label><input type="checkbox" [(ngModel)]="role.permissions.canVote" (change)="updateRoomRoles()" /> Voting</label>
+                        <!-- Player permission removed (exclusive to Owner) -->
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- TAB: MEMBERS -->
+            @if (activeTab() === 'members') {
+              <div class="members-manager">
+                @for (memberId of room()?.members; track memberId) {
+                  <div class="member-item">
+                    <div class="member-info">
+                      <span class="user-id">User {{ memberId.substring(5, 8) }}</span>
+                      @if (memberId === room()?.roomConfig?.ownerId) {
+                        <span class="owner-tag">👑 Owner</span>
+                      }
+                    </div>
+                    
+                    <div class="member-actions">
+                      <select [ngModel]="room()?.memberRoles?.[memberId]" (ngModelChange)="assignRoleToUser(memberId, $event)" [disabled]="memberId === room()?.roomConfig?.ownerId">
+                        <option [value]="null">No Role (Default)</option>
+                        @for (role of room()?.roles; track role.id) {
+                          <option [value]="role.id">{{ role.name }}</option>
+                        }
+                      </select>
+
+                      @if (isOwner() && memberId !== myUserId) {
+                        <button class="transfer-btn" (click)="transferOwnership(memberId)" title="Transfer Ownership">👑</button>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>

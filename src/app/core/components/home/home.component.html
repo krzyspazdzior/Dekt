@@ -1,0 +1,19 @@
+<div class="home-container">
+  <div class="card">
+    <h1>DEKT 📺</h1>
+    <p>Watch YouTube together with friends in real-time.</p>
+    
+    <div class="actions">
+      <button class="primary-btn" (click)="createNewRoom()">🚀 Create New Room</button>
+      
+      <div class="divider">
+        <span>OR</span>
+      </div>
+      
+      <div class="join-room">
+        <input [(ngModel)]="roomId" placeholder="Enter Room ID..." (keyup.enter)="joinRoom()" />
+        <button class="secondary-btn" (click)="joinRoom()" [disabled]="!roomId">Join</button>
+      </div>
+    </div>
+  </div>
+</div>

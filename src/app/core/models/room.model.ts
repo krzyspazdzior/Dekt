@@ -3,21 +3,15 @@ export type PlaybackStatus = 'PLAYING' | 'PAUSED' | 'BUFFERING';
 export interface VideoItem {
   videoId: string;
   title: string;
-  duration: number;
   thumbnail: string;
+  duration: number;
   addedBy: string;
 }
 
-export interface RoomConfig {
-  id: string;
-  hostId: string;
-  createdAt: number;
-}
-
 export interface PlaybackState {
-  currentVideoId: string | null;
   status: PlaybackStatus;
   currentTime: number;
+  currentVideoId: string;
   lastUpdated: number;
 }
 
@@ -30,12 +24,49 @@ export interface VotingState {
   targetVideoId: string;
 }
 
+export interface ChatMessage {
+  id: string;
+  userId: string;
+  userName: string;
+  text: string;
+  timestamp: number;
+}
+
+// UPRAWNIENIA I ROLE
+export interface Permissions {
+  canQueue: boolean;
+  canVote: boolean;
+  canChat: boolean;
+  // canControlPlayback usunięte - tylko Owner ma tę władzę
+}
+
+export interface Role {
+  id: string;
+  name: string;
+  color: string;
+  permissions: Permissions;
+}
+
+export interface RoomSettings {
+  voteSkipEnabled: boolean;
+  defaultPermissions: Permissions;
+}
+
+export interface RoomConfig {
+  id: string;
+  ownerId: string; // Zmiana z hostId na ownerId
+  createdAt: number;
+}
 
 export interface Room {
   roomConfig: RoomConfig;
   playback: PlaybackState;
   queue: VideoItem[];
   voting: VotingState;
-  members: string[]; // Lista ID osób w pokoju
-  emptySince: number | null; // Czas od kiedy pusto
+  members: string[];
+  messages?: ChatMessage[];
+  settings: RoomSettings;
+  roles: Role[];
+  memberRoles: Record<string, string>;
+  emptySince: number | null;
 }

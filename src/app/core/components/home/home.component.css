@@ -1,0 +1,77 @@
+.home-container {
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  font-family: 'Inter', sans-serif;
+}
+
+.card {
+  background: white;
+  padding: 40px;
+  border-radius: 20px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  text-align: center;
+  max-width: 450px;
+  width: 90%;
+}
+
+h1 { margin: 0 0 10px 0; font-size: 32px; color: #cc0000; }
+p { color: #666; margin-bottom: 30px; }
+
+.actions { display: flex; flex-direction: column; gap: 20px; }
+
+.primary-btn {
+  padding: 15px;
+  background: #cc0000;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.primary-btn:hover { transform: translateY(-2px); background: #aa0000; }
+
+.divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  color: #aaa;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.divider::before, .divider::after {
+  content: '';
+  flex: 1;
+  border-bottom: 1px solid #eee;
+}
+
+.divider span { padding: 0 10px; }
+
+.join-room { display: flex; gap: 10px; }
+.join-room input {
+  flex: 1;
+  padding: 12px;
+  border: 2px solid #eee;
+  border-radius: 10px;
+  outline: none;
+}
+
+.join-room input:focus { border-color: #cc0000; }
+
+.secondary-btn {
+  padding: 0 20px;
+  background: #333;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondary-btn:disabled { background: #ccc; cursor: not-allowed; }

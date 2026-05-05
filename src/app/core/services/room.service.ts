@@ -14,7 +14,7 @@ import {
 } from 'firebase/firestore'; 
 import { db } from '../../app.config';
 import { Observable } from 'rxjs';
-import { Room, PlaybackState, VideoItem } from '../models/room.model';
+import { Room, PlaybackState, VideoItem, ChatMessage, RoomSettings, Role } from '../models/room.model';
 
 @Injectable({
   providedIn: 'root',
@@ -40,12 +40,12 @@ export class RoomService {
     });
   }
 
-  async createRoom(roomId: string, hostId: string): Promise<void> {
+  async createRoom(roomId: string, ownerId: string): Promise<void> {
     const roomRef = doc(db, this.ROOMS_COLLECTION, roomId);
     const initialRoom: Room = {
       roomConfig: {
         id: roomId,
-        hostId: hostId,
+        ownerId: ownerId,
         createdAt: Date.now(),
       },
       playback: {
@@ -63,7 +63,17 @@ export class RoomService {
         startedBy: '',
         targetVideoId: ''
       },
-      members: [hostId],
+      members: [ownerId],
+      settings: {
+        voteSkipEnabled: true,
+        defaultPermissions: {
+          canQueue: true,
+          canVote: true,
+          canChat: true
+        }
+      },
+      roles: [],
+      memberRoles: {},
       emptySince: null
     };
     return setDoc(roomRef, initialRoom);
@@ -74,7 +84,12 @@ export class RoomService {
     const updateObj: any = {};
     if (playbackUpdate.status) updateObj['playback.status'] = playbackUpdate.status;
     if (playbackUpdate.currentTime !== undefined) updateObj['playback.currentTime'] = playbackUpdate.currentTime;
-    if (playbackUpdate.currentVideoId !== undefined) updateObj['playback.currentVideoId'] = playbackUpdate.currentVideoId;
+    
+    if (playbackUpdate.currentVideoId !== undefined) {
+      updateObj['playback.currentVideoId'] = playbackUpdate.currentVideoId;
+      updateObj['voting.yesVotes'] = []; 
+    }
+    
     updateObj['playback.lastUpdated'] = Date.now();
     return updateDoc(roomRef, updateObj);
   }
@@ -86,20 +101,84 @@ export class RoomService {
     });
   }
 
-  /**
-   * Wywoływane przy wejściu do pokoju
-   */
-  async joinRoom(roomId: string, userId: string): Promise<void> {
+  async addMessage(roomId: string, message: ChatMessage): Promise<void> {
     const roomRef = doc(db, this.ROOMS_COLLECTION, roomId);
     return updateDoc(roomRef, {
-      members: arrayUnion(userId),
-      emptySince: null
+      messages: arrayUnion(message)
     });
   }
 
-  /**
-   * Wywoływane przy wyjściu (zamknięcie karty/komponentu)
-   */
+  async updateSettings(roomId: string, settings: RoomSettings): Promise<void> {
+    const roomRef = doc(db, this.ROOMS_COLLECTION, roomId);
+    return updateDoc(roomRef, { settings });
+  }
+
+  async updateRoles(roomId: string, roles: Role[]): Promise<void> {
+    const roomRef = doc(db, this.ROOMS_COLLECTION, roomId);
+    return updateDoc(roomRef, { roles });
+  }
+
+  async assignRole(roomId: string, userId: string, roleId: string | null): Promise<void> {
+    const roomRef = doc(db, this.ROOMS_COLLECTION, roomId);
+    const updatePath = `memberRoles.${userId}`;
+    return updateDoc(roomRef, { [updatePath]: roleId });
+  }
+
+  async transferOwnership(roomId: string, newOwnerId: string): Promise<void> {
+    const roomRef = doc(db, this.ROOMS_COLLECTION, roomId);
+    return updateDoc(roomRef, {
+      'roomConfig.ownerId': newOwnerId
+    });
+  }
+
+  async toggleSkipVote(roomId: string, userId: string): Promise<void> {
+    const roomRef = doc(db, this.ROOMS_COLLECTION, roomId);
+    const roomSnap = await getDoc(roomRef);
+    if (!roomSnap.exists()) return;
+
+    const room = roomSnap.data() as Room;
+    let yesVotes = [...(room.voting?.yesVotes || [])];
+    const membersCount = room.members?.length || 1;
+
+    if (yesVotes.includes(userId)) {
+      yesVotes = yesVotes.filter(id => id !== userId);
+    } else {
+      yesVotes.push(userId);
+    }
+
+    const updateObj: any = { 'voting.yesVotes': yesVotes };
+
+    if (yesVotes.length / membersCount >= 0.6) {
+      const currentIndex = room.queue.findIndex(v => v.videoId === room.playback.currentVideoId);
+      const nextVideo = room.queue[currentIndex + 1];
+
+      if (nextVideo) {
+        updateObj['playback.currentVideoId'] = nextVideo.videoId;
+        updateObj['playback.currentTime'] = 0;
+        updateObj['playback.status'] = 'PLAYING';
+        updateObj['voting.yesVotes'] = [];
+      }
+    }
+
+    return updateDoc(roomRef, updateObj);
+  }
+
+  async joinRoom(roomId: string, userId: string): Promise<void> {
+    const roomRef = doc(db, this.ROOMS_COLLECTION, roomId);
+    const roomSnap = await getDoc(roomRef);
+    if (!roomSnap.exists()) return;
+
+    const room = roomSnap.data() as Room;
+    const currentMembers = room.members || [];
+    const updateObj: any = { members: arrayUnion(userId), emptySince: null };
+
+    if (currentMembers.length === 0) {
+      updateObj['roomConfig.ownerId'] = userId;
+    }
+
+    return updateDoc(roomRef, updateObj);
+  }
+
   async leaveRoom(roomId: string, userId: string): Promise<void> {
     const roomRef = doc(db, this.ROOMS_COLLECTION, roomId);
     const roomSnap = await getDoc(roomRef);
@@ -108,17 +187,11 @@ export class RoomService {
     const room = roomSnap.data() as Room;
     const currentMembers = room.members || [];
     const newMembers = currentMembers.filter(id => id !== userId);
-    
-    const updateObj: any = {
-      members: arrayRemove(userId)
-    };
+    const updateObj: any = { members: arrayRemove(userId) };
 
-    // Przekazanie hosta jeśli ten wyszedł
-    if (room.roomConfig.hostId === userId && newMembers.length > 0) {
-      updateObj['roomConfig.hostId'] = newMembers[0];
+    if (room.roomConfig.ownerId === userId && newMembers.length > 0) {
+      updateObj['roomConfig.ownerId'] = newMembers[0];
     }
-
-    // Jeśli pusto - startujemy licznik 5 minut
     if (newMembers.length === 0) {
       updateObj['emptySince'] = Date.now();
     }
@@ -130,4 +203,20 @@ export class RoomService {
     const roomRef = doc(db, this.ROOMS_COLLECTION, roomId);
     return deleteDoc(roomRef);
   }
+
+  async cleanupRooms(): Promise<void> {
+    const now = Date.now();
+    const fiveMinutesAgo = now - 300000;
+    const roomsRef = collection(db, this.ROOMS_COLLECTION);
+    const q = query(roomsRef, where('emptySince', '<=', fiveMinutesAgo));
+    try {
+      const snapshot = await getDocs(q);
+      const deletePromises = snapshot.docs.map(roomDoc => deleteDoc(roomDoc.ref));
+      await Promise.all(deletePromises);
+    } catch (err) {
+      console.error('❌ Cleanup Error:', err);
+    }
+  }
 }
+
+import { getDocs } from 'firebase/firestore';

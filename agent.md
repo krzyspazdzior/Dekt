@@ -18,91 +18,25 @@ Real-time: Firebase Firestore (NoSQL) for room state and queue.
 
 Environment: Secure key management via .env (ngx-env).
 
-Architecture: Service-based (Logic separated from Components).
+3. Presence & Lifecycle
+Room Cleanup: Rooms with 0 members are marked with `emptySince`. After 5 minutes, they are deleted upon next access attempt.
 
-3. Data Models & API Standards (YouTube Data API v3)
-Video Metadata Extraction
-Every video added to the system must be validated against the videos.list endpoint.
+Host Handover: If the host leaves, the next available member in the `members` array is promoted to host.
 
-Endpoint: GET [https://www.googleapis.com/youtube/v3/videos](https://www.googleapis.com/youtube/v3/videos)
+4. Implementation Status
+Phase 1: YouTube Gateway [DONE]
+Phase 2: Firestore Bridge [DONE]
+Phase 3: The Sync Engine [DONE]
 
-Required Parts: snippet, contentDetails, status
+Phase 4: Advanced Features & Polish [IN PROGRESS]
+- Automatic Video Progression (Auto-play next in queue) [IMPLEMENTED]
+- Chat system [IMPLEMENTED]
+- Invite Link generation [IMPLEMENTED]
+- Premium UI/UX Refinement (Dark Mode, Animations)
 
-Validation Rules:
-
-Check status.embeddable: If false, reject the video.
-
-Check status.uploadStatus: Only allow processed.
-
-Check status.privacyStatus: Only allow public or unlisted.
-
-Time & Duration Handling
-YouTube API returns duration in ISO 8601 format (e.g., PT4M20S).
-
-Constraint: The application must convert all durations into total seconds before saving to Firestore.
-
-Reasoning: Real-time sync and currentTime tracking require numerical operations.
-
-4. Room State & Synchronization Logic
-The Firestore document for a room must follow this structure to ensure minimal latency:
-
-TypeScript
-interface Room {
-  roomConfig: {
-    id: string;
-    hostId: string;
-    createdAt: number;
-  };
-  playback: {
-    currentVideoId: string;
-    status: 'PLAYING' | 'PAUSED' | 'BUFFERING';
-    currentTime: number; // Last synced timestamp in seconds
-    lastUpdated: number; // Server timestamp
-  };
-  queue: Array<{
-    videoId: string;
-    title: string;
-    duration: number; // In seconds
-    thumbnail: string;
-    addedBy: string;
-  }>;
-  voting: {
-    skipVotes: string[]; // Array of User IDs
-    threshold: number;   // Calculated as (members.length / 2) + 1
-  };
-}
-5. Implementation Roadmap (The "Logic-First" Approach)
-Phase 1: The YouTube Gateway
-Implement YoutubeService using HttpClient.
-
-Strictly use extractVideoId regex to handle various YT URL formats.
-
-Implement fetchVideoDetails(id: string) following the videos.list documentation.
-
-Phase 2: Firestore Bridge
-Implement RoomService to handle docData streams.
-
-Logic for addVideoToQueue: Append to array, do not overwrite.
-
-Logic for updatePlayback: Sync state across all clients.
-
-Phase 3: The Sync Engine
-Integration with YouTube IFrame Player API.
-
-Master-Slave synchronization: Only the Host (or a designated leader) broadcasts currentTime.
-
-Drift correction: If local time differs by > 2 seconds from server time, force seekTo().
-
-6. Prohibited Practices
+5. Prohibited Practices
 No Inline API Keys: Never hardcode keys; always use import.meta.env.
 
 No Mock Data: Always fetch from the actual API during development to ensure response structures match docs.
 
 No CSS Focus: Do not spend time on styling until the WebSocket/Firestore sync is 100% stable.
-
-No Unnecessary Parts: In API calls, only request the parts you need to save quota (e.g., don't request statistics if not used).
-
-7. Security & Quota Management
-Quota Monitoring: Be mindful of the 10,000 units/day limit. Cache video details in Firestore once fetched to avoid redundant API calls for the same ID.
-
-Input Sanitization: Always validate the videoId string before making API calls.

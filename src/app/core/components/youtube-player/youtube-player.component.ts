@@ -1,117 +1,102 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, effect, input, output } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, OnDestroy } from '@angular/core';
+import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-youtube-player',
   standalone: true,
-  template: `
-    <div class="player-wrapper">
-      <div #playerContainer id="yt-player-container"></div>
-    </div>
-  `,
-  styles: [`
-    .player-wrapper { 
-      position: relative; 
-      width: 100%; 
-      aspect-ratio: 16/9; 
-      background: #000; 
-      border-radius: 8px;
-      overflow: hidden;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-    }
-    #yt-player-container { width: 100%; height: 100%; }
-  `]
+  imports: [CommonModule],
+  templateUrl: './youtube-player.component.html',
+  styleUrl: './youtube-player.component.css'
 })
-export class YoutubePlayerComponent implements OnInit, OnDestroy {
-  @ViewChild('playerContainer', { static: true }) playerContainer!: ElementRef;
+export class YoutubePlayerComponent implements OnInit, OnChanges, OnDestroy {
+  @Input() videoId: string | null = null;
+  @Input() showControls: boolean = false; 
+  @Output() stateChange = new EventEmitter<number>();
+  @Output() timeUpdate = new EventEmitter<number>();
 
-  videoId = input<string | null>(null);
-  stateChange = output<number>();
-  timeUpdate = output<number>();
-  ready = output<void>();
-
-  public player: any;
-  private timeUpdateInterval: any;
-
-  constructor() {
-    effect(() => {
-      const id = this.videoId();
-      if (this.player && id && typeof this.player.loadVideoById === 'function') {
-        this.player.loadVideoById(id);
-      }
-    });
-  }
+  playerId = 'player-' + Math.random().toString(36).substring(2, 9);
+  player: any;
+  private interval: any;
 
   ngOnInit() {
-    this.loadYoutubeApi();
+    this.loadApi();
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['videoId'] && !changes['videoId'].firstChange) {
+      this.loadVideo(this.videoId);
+    }
+    if (changes['showControls'] && !changes['showControls'].firstChange) {
+      this.reloadPlayer();
+    }
   }
 
   ngOnDestroy() {
-    if (this.timeUpdateInterval) clearInterval(this.timeUpdateInterval);
-    if (this.player) this.player.destroy();
+    if (this.interval) clearInterval(this.interval);
   }
 
-  private loadYoutubeApi() {
+  private loadApi() {
     if (!(window as any).YT) {
       const tag = document.createElement('script');
       tag.src = 'https://www.youtube.com/iframe_api';
       const firstScriptTag = document.getElementsByTagName('script')[0];
       firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
-
-      (window as any).onYouTubeIframeAPIReady = () => this.initPlayer();
-    } else if ((window as any).YT && (window as any).YT.Player) {
-      this.initPlayer();
+      (window as any).onYouTubeIframeAPIReady = () => this.createPlayer();
+    } else {
+      this.createPlayer();
     }
   }
 
-  private initPlayer() {
-    this.player = new (window as any).YT.Player(this.playerContainer.nativeElement, {
-      height: '100%',
-      width: '100%',
-      videoId: this.videoId() || '',
+  private createPlayer() {
+    this.player = new (window as any).YT.Player(this.playerId, {
+      videoId: this.videoId || '',
       playerVars: {
         autoplay: 0,
-        controls: 1,
-        rel: 0,
+        controls: this.showControls ? 1 : 0, 
+        disablekb: 1,
         modestbranding: 1,
+        rel: 0,
         origin: window.location.origin
       },
       events: {
+        onStateChange: (event: any) => this.stateChange.emit(event.data),
         onReady: () => {
-          this.ready.emit();
-          this.startTimeTracker();
-        },
-        onStateChange: (event: any) => {
-          this.stateChange.emit(event.data);
+          this.startTimeTracking();
         }
       }
     });
   }
 
-  private startTimeTracker() {
-    if (this.timeUpdateInterval) clearInterval(this.timeUpdateInterval);
-    this.timeUpdateInterval = setInterval(() => {
-      if (this.player && typeof this.player.getCurrentTime === 'function') {
+  private reloadPlayer() {
+    if (this.player && this.player.destroy) {
+      this.player.destroy();
+      this.createPlayer();
+    }
+  }
+
+  private loadVideo(id: string | null) {
+    if (this.player && this.player.loadVideoById && id) {
+      this.player.loadVideoById(id);
+    }
+  }
+
+  private startTimeTracking() {
+    this.interval = setInterval(() => {
+      if (this.player && this.player.getCurrentTime) {
         this.timeUpdate.emit(this.player.getCurrentTime());
       }
     }, 1000);
   }
 
-  // Metody sterujące wywoływane przez RoomComponent
-  seekTo(seconds: number) {
-    if (this.player && typeof this.player.seekTo === 'function') {
-      this.player.seekTo(seconds, true);
-    }
-  }
-
   play() {
-    if (this.player && typeof this.player.playVideo === 'function') {
-      this.player.playVideo();
-    }
+    if (this.player && this.player.playVideo) this.player.playVideo();
   }
 
   pause() {
-    if (this.player && typeof this.player.pauseVideo === 'function') {
-      this.player.pauseVideo();
-    }
+    if (this.player && this.player.pauseVideo) this.player.pauseVideo();
+  }
+
+  seekTo(seconds: number) {
+    if (this.player && this.player.seekTo) this.player.seekTo(seconds, true);
   }
 }

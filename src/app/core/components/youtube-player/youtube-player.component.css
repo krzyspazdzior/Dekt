@@ -1,0 +1,43 @@
+:host { 
+  display: block; 
+  width: 100%; 
+  aspect-ratio: 16/9; 
+  background: #000; 
+  border-radius: 12px; 
+  overflow: hidden; 
+  position: relative;
+}
+
+.player-wrapper {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+/* Ensure the container div fills the host */
+[id^="player-"] {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+/* Force YouTube's generated iframe to be full size */
+::ng-deep iframe {
+  width: 100% !important;
+  height: 100% !important;
+  border: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.blocker-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  background: rgba(0,0,0,0);
+  cursor: default;
+}

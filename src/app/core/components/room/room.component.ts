@@ -1,110 +1,22 @@
-import { Component, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, signal, ViewChild, computed, ElementRef, effect } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { RoomService } from '../../services/room.service';
 import { YoutubeService } from '../../services/youtube.service';
-import { Room, PlaybackStatus, VideoItem } from '../../models/room.model';
+import { Room, PlaybackStatus, VideoItem, ChatMessage, Role, Permissions } from '../../models/room.model';
 import { YoutubePlayerComponent } from '../youtube-player/youtube-player.component';
 import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-room',
   standalone: true,
-  imports: [YoutubePlayerComponent, FormsModule],
-  template: `
-    <div class="room-container">
-      @if (room() === null) {
-        <div class="loading">
-          <p>Ładowanie pokoju...</p>
-        </div>
-      } @else if (room() === undefined) {
-        <div class="error-container">
-          <h2>404 - Pokój nie odnaleziony</h2>
-          <p>Ten pokój mógł wygasnąć po 5 minutach bez użytkowników.</p>
-          <button (click)="goHome()">Wróć do strony głównej</button>
-        </div>
-      } @else {
-        <div class="layout">
-          <div class="main-content">
-            <header class="room-header">
-              <div class="header-top">
-                <h2>Pokój: {{ room()?.roomConfig?.id }}</h2>
-                <button class="exit-btn" (click)="exitRoom()">🚪 Wyjdź z pokoju</button>
-              </div>
-              <div class="add-video">
-                <input [(ngModel)]="newVideoUrl" placeholder="Wklej link z YouTube..." (keyup.enter)="addVideo()" />
-                <button (click)="addVideo()" [disabled]="isLoadingVideo()">Dodaj do kolejki</button>
-              </div>
-              @if (errorMessage()) {
-                <p class="error-msg">{{ errorMessage() }}</p>
-              }
-            </header>
-            
-            <app-youtube-player 
-              [videoId]="room()?.playback?.currentVideoId || null"
-              (stateChange)="onPlayerStateChange($event)"
-              (timeUpdate)="onPlayerTimeUpdate($event)"
-              #player>
-            </app-youtube-player>
-
-            <div class="status-bar">
-              Status: <strong>{{ room()?.playback?.status }}</strong> |
-              Host: {{ isHost() ? 'TAK (Ty)' : 'NIE' }} |
-              Osob w pokoju: {{ room()?.members?.length || 0 }}
-            </div>
-          </div>
-
-          <div class="sidebar">
-            <h3>Kolejka ({{ room()?.queue?.length || 0 }})</h3>
-            <div class="queue-list">
-              @for (video of room()?.queue; track video.videoId) {
-                <div class="queue-item" [class.active]="video.videoId === room()?.playback?.currentVideoId">
-                  <div class="video-info">
-                    <span class="title">{{ video.title }}</span>
-                    <span class="duration">{{ video.duration }}s</span>
-                  </div>
-                  @if (isHost() && video.videoId !== room()?.playback?.currentVideoId) {
-                    <button class="play-btn" (click)="playVideo(video)">▶ Graj</button>
-                  }
-                </div>
-              } @empty {
-                <p class="empty-msg">Kolejka jest pusta.</p>
-              }
-            </div>
-          </div>
-        </div>
-      }
-    </div>
-  `,
-  styles: [`
-    .room-container { padding: 20px; max-width: 1300px; margin: 0 auto; font-family: 'Inter', sans-serif; }
-    .layout { display: grid; grid-template-columns: 1fr 350px; gap: 30px; }
-    .room-header { margin-bottom: 25px; padding-bottom: 20px; border-bottom: 1px solid #eee; }
-    .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
-    .exit-btn { padding: 8px 16px; background: #333; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; transition: background 0.2s; }
-    .exit-btn:hover { background: #000; }
-    .add-video { display: flex; gap: 12px; margin-top: 15px; }
-    .add-video input { flex: 1; padding: 12px 16px; border: 2px solid #eee; border-radius: 8px; font-size: 14px; transition: border-color 0.2s; }
-    .add-video input:focus { outline: none; border-color: #cc0000; }
-    .add-video button { padding: 12px 24px; background: #cc0000; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
-    .add-video button:hover { background: #aa0000; }
-    .add-video button:disabled { background: #ccc; cursor: not-allowed; }
-    .error-msg { color: #d32f2f; font-size: 13px; margin-top: 8px; font-weight: 500; }
-    .status-bar { margin-top: 20px; padding: 15px 20px; background: #f8f9fa; border-radius: 12px; border: 1px solid #eee; display: flex; gap: 20px; font-size: 14px; }
-    .sidebar { background: #fff; border-radius: 12px; border: 1px solid #eee; padding: 20px; height: fit-content; }
-    .queue-list { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
-    .queue-item { display: flex; align-items: center; justify-content: space-between; padding: 12px; background: #fafafa; border: 1px solid #f0f0f0; border-radius: 10px; transition: all 0.2s; }
-    .queue-item:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-    .queue-item.active { border-color: #cc0000; background: #fff5f5; }
-    .video-info { display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
-    .queue-item .title { font-size: 14px; font-weight: 600; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
-    .queue-item .duration { font-size: 12px; color: #888; }
-    .play-btn { background: #cc0000; color: white; border: none; border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .empty-msg { color: #aaa; text-align: center; margin-top: 20px; font-style: italic; }
-    .loading { display: flex; justify-content: center; align-items: center; height: 300px; font-size: 18px; color: #666; }
-  `]
+  imports: [YoutubePlayerComponent, FormsModule, CommonModule],
+  templateUrl: './room.component.html',
+  styleUrl: './room.component.css'
 })
 export class RoomComponent implements OnInit, OnDestroy {
   @ViewChild('player') player!: YoutubePlayerComponent;
+  @ViewChild('scrollContainer') scrollContainer!: ElementRef;
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -112,12 +24,59 @@ export class RoomComponent implements OnInit, OnDestroy {
   private ytService = inject(YoutubeService);
   
   room = signal<Room | undefined | null>(null);
-  isHost = signal<boolean>(false);
+  isOwner = signal<boolean>(false);
   newVideoUrl = signal<string>('');
   isLoadingVideo = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
+  copySuccess = signal<boolean>(false);
 
-  private myUserId: string;
+  // SETTINGS & ROLES
+  isSettingsOpen = signal<boolean>(false);
+  activeTab = signal<'general' | 'roles' | 'members'>('general');
+  
+  // CHAT
+  newMessage = signal<string>('');
+  myUserId: string;
+
+  // PERMISSIONS LOGIC
+  userRole = computed(() => {
+    const r = this.room();
+    if (!r) return null;
+    const roleId = r.memberRoles?.[this.myUserId];
+    return r.roles?.find(role => role.id === roleId) || null;
+  });
+
+  permissions = computed<Permissions>(() => {
+    const r = this.room();
+    if (!r) return { canQueue: false, canVote: false, canChat: false };
+    if (this.isOwner()) return { canQueue: true, canVote: true, canChat: true };
+    
+    const role = this.userRole();
+    if (role) return role.permissions;
+
+    return r.settings?.defaultPermissions || { canQueue: true, canVote: true, canChat: true };
+  });
+
+  canQueue = computed(() => this.permissions().canQueue);
+  canVote = computed(() => this.permissions().canVote && (this.room()?.settings?.voteSkipEnabled ?? true));
+  canControlPlayback = computed(() => this.isOwner()); // Tylko Owner może kontrolować
+
+  hasVoted = computed(() => {
+    const room = this.room();
+    return room?.voting?.yesVotes?.includes(this.myUserId) || false;
+  });
+
+  minVotesRequired = computed(() => {
+    const membersCount = this.room()?.members?.length || 1;
+    return Math.ceil(membersCount * 0.6);
+  });
+
+  hasNextVideo = computed(() => {
+    const r = this.room();
+    if (!r || !r.playback.currentVideoId) return false;
+    const currentIndex = r.queue.findIndex(v => v.videoId === r.playback.currentVideoId);
+    return currentIndex !== -1 && currentIndex < r.queue.length - 1;
+  });
 
   constructor() {
     let id = localStorage.getItem('dekt_user_id');
@@ -126,39 +85,40 @@ export class RoomComponent implements OnInit, OnDestroy {
       localStorage.setItem('dekt_user_id', id);
     }
     this.myUserId = id;
+
+    effect(() => {
+      const messages = this.room()?.messages;
+      if (messages && messages.length > 0) {
+        setTimeout(() => this.scrollToBottom(), 100);
+      }
+    });
   }
 
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
-      // 1. Rejestrujemy wejście do pokoju
       this.roomService.joinRoom(id, this.myUserId);
 
-      // 2. Nasłuchujemy zmian
       this.roomService.getRoom(id).subscribe({
         next: (data) => {
           if (data) {
-            // SPRAWDZANIE ZASADY 5 MINUT
             if (data.emptySince && (Date.now() - data.emptySince > 300000)) {
-               this.roomService.deleteRoom(id);
-               this.room.set(undefined);
-               return;
+              this.roomService.deleteRoom(id);
+              this.room.set(undefined);
+              return;
             }
-
             this.handleSync(data);
             this.room.set(data);
-            this.isHost.set(data.roomConfig.hostId === this.myUserId);
+            this.isOwner.set(data.roomConfig.ownerId === this.myUserId);
           } else {
             this.room.set(undefined);
           }
         },
         error: (err) => {
-          console.error('❌ Błąd Firestore:', err);
+          console.error('❌ Firestore Error:', err);
           this.room.set(undefined);
         }
       });
-
-      // Obsługa nagłego zamknięcia karty (unload)
       window.addEventListener('beforeunload', () => this.leaveRoom());
     }
   }
@@ -169,9 +129,7 @@ export class RoomComponent implements OnInit, OnDestroy {
 
   private leaveRoom() {
     const id = this.route.snapshot.paramMap.get('id');
-    if (id) {
-      this.roomService.leaveRoom(id, this.myUserId);
-    }
+    if (id) this.roomService.leaveRoom(id, this.myUserId);
   }
 
   exitRoom() {
@@ -179,13 +137,115 @@ export class RoomComponent implements OnInit, OnDestroy {
     this.goHome();
   }
 
+  copyInviteLink() {
+    const url = window.location.href;
+    navigator.clipboard.writeText(url).then(() => {
+      this.copySuccess.set(true);
+      setTimeout(() => this.copySuccess.set(false), 2000);
+    });
+  }
+
+  // SETTINGS
+  toggleSettings() {
+    if (this.isOwner()) this.isSettingsOpen.update(v => !v);
+  }
+
+  async updateRoomSettings(field: string, value: any) {
+    const r = this.room();
+    if (!r || !this.isOwner()) return;
+    const newSettings = { ...r.settings, [field]: value };
+    await this.roomService.updateSettings(r.roomConfig.id, newSettings);
+  }
+
+  async updateDefaultPermission(perm: keyof Permissions, value: boolean) {
+    const r = this.room();
+    if (!r || !this.isOwner()) return;
+    const newSettings = { 
+      ...r.settings, 
+      defaultPermissions: { ...r.settings.defaultPermissions, [perm]: value } 
+    };
+    await this.roomService.updateSettings(r.roomConfig.id, newSettings);
+  }
+
+  async updateRoomRoles() {
+    const r = this.room();
+    if (!r || !this.isOwner()) return;
+    await this.roomService.updateRoles(r.roomConfig.id, r.roles);
+  }
+
+  async createRole() {
+    const r = this.room();
+    if (!r || !this.isOwner()) return;
+    const newRole: Role = {
+      id: Math.random().toString(36).substring(2, 9),
+      name: 'New Role',
+      color: '#cc0000',
+      permissions: { canQueue: true, canVote: true, canChat: true }
+    };
+    await this.roomService.updateRoles(r.roomConfig.id, [...(r.roles || []), newRole]);
+  }
+
+  async deleteRole(roleId: string) {
+    const r = this.room();
+    if (!r || !this.isOwner()) return;
+    await this.roomService.updateRoles(r.roomConfig.id, r.roles.filter(role => role.id !== roleId));
+  }
+
+  async assignRoleToUser(userId: string, roleId: string | null) {
+    const r = this.room();
+    if (!r || !this.isOwner()) return;
+    await this.roomService.assignRole(r.roomConfig.id, userId, roleId);
+  }
+
+  async transferOwnership(newOwnerId: string) {
+    const r = this.room();
+    if (!r || !this.isOwner()) return;
+    if (confirm('Are you sure you want to transfer ownership? You will lose admin privileges.')) {
+      await this.roomService.transferOwnership(r.roomConfig.id, newOwnerId);
+      this.isSettingsOpen.set(false);
+    }
+  }
+
+  // VOTING
+  async toggleVote() {
+    const roomId = this.room()?.roomConfig.id;
+    if (roomId && this.canVote()) {
+      await this.roomService.toggleSkipVote(roomId, this.myUserId);
+    }
+  }
+
+  // CHAT
+  async sendMessage() {
+    const text = this.newMessage().trim();
+    const roomId = this.room()?.roomConfig.id;
+    if (!text || !roomId || !this.permissions().canChat) return;
+
+    const message: ChatMessage = {
+      id: Math.random().toString(36).substring(2, 11),
+      userId: this.myUserId,
+      userName: 'User ' + this.myUserId.substring(5, 8),
+      text: text,
+      timestamp: Date.now()
+    };
+    await this.roomService.addMessage(roomId, message);
+    this.newMessage.set('');
+  }
+
+  private scrollToBottom() {
+    if (this.scrollContainer) {
+      const el = this.scrollContainer.nativeElement;
+      el.scrollTop = el.scrollHeight;
+    }
+  }
+
   async addVideo() {
     const url = this.newVideoUrl();
     const videoId = this.ytService.extractVideoId(url);
     const roomId = this.room()?.roomConfig.id;
 
-    if (!videoId || !roomId) {
-      this.errorMessage.set('Niepoprawny link YouTube!');
+    if (!videoId || !roomId || !this.canQueue()) {
+      if (!this.canQueue()) this.errorMessage.set('You do not have permission to add videos!');
+      else this.errorMessage.set('Invalid YouTube link!');
       return;
     }
 
@@ -195,22 +255,19 @@ export class RoomComponent implements OnInit, OnDestroy {
     this.ytService.fetchVideoDetails(videoId, 'User').subscribe({
       next: async (videoItem) => {
         await this.roomService.addVideoToQueue(roomId, videoItem);
-        if (!this.room()?.playback.currentVideoId) {
-          this.playVideo(videoItem);
-        }
+        if (!this.room()?.playback.currentVideoId) this.playVideo(videoItem);
         this.newVideoUrl.set('');
         this.isLoadingVideo.set(false);
       },
       error: (err) => {
-        this.errorMessage.set(err.message || 'Błąd pobierania danych filmu.');
+        this.errorMessage.set(err.message || 'Error fetching video details.');
         this.isLoadingVideo.set(false);
       }
     });
   }
 
   playVideo(video: VideoItem) {
-    if (!this.isHost()) return;
-    
+    if (!this.canControlPlayback()) return;
     const roomId = this.room()?.roomConfig.id;
     if (roomId) {
       this.roomService.updatePlayback(roomId, {
@@ -223,39 +280,42 @@ export class RoomComponent implements OnInit, OnDestroy {
 
   private handleSync(newRoomData: Room) {
     if (!this.player) return;
-
-    if (!this.isHost()) {
+    if (!this.isOwner()) {
       const serverTime = newRoomData.playback.currentTime;
       const localTime = (this.player as any).player?.getCurrentTime?.() || 0;
-      
-      if (Math.abs(serverTime - localTime) > 2) {
-        this.player.seekTo(serverTime);
-      }
-
+      if (Math.abs(serverTime - localTime) > 2) this.player.seekTo(serverTime);
       if (newRoomData.playback.status === 'PLAYING') this.player.play();
       if (newRoomData.playback.status === 'PAUSED') this.player.pause();
     }
   }
 
   onPlayerStateChange(state: number) {
-    if (!this.isHost()) return;
-
+    if (!this.isOwner()) return;
+    if (state === 0) {
+      this.playNextVideo();
+      return;
+    }
     let status: PlaybackStatus = 'PAUSED';
     if (state === 1) status = 'PLAYING';
     if (state === 3) status = 'BUFFERING';
-
     const roomId = this.room()?.roomConfig.id;
-    if (roomId) {
-      this.roomService.updatePlayback(roomId, { status });
-    }
+    if (roomId) this.roomService.updatePlayback(roomId, { status });
+  }
+
+  private playNextVideo() {
+    const currentRoom = this.room();
+    if (!currentRoom || currentRoom.queue.length === 0) return;
+    const currentIndex = currentRoom.queue.findIndex(v => v.videoId === currentRoom.playback.currentVideoId);
+    const nextVideo = currentRoom.queue[currentIndex + 1] || currentRoom.queue[0];
+    if (nextVideo && nextVideo.videoId !== currentRoom.playback.currentVideoId) this.playVideo(nextVideo);
   }
 
   onPlayerTimeUpdate(time: number) {
-    if (!this.isHost()) return;
-
-    const roomId = this.room()?.roomConfig.id;
-    if (roomId && Math.floor(time) % 2 === 0) {
-       this.roomService.updatePlayback(roomId, { currentTime: Math.floor(time) });
+    if (!this.isOwner()) return;
+    const currentRoom = this.room();
+    const roomId = currentRoom?.roomConfig.id;
+    if (roomId && currentRoom?.playback.status === 'PLAYING' && Math.floor(time) % 2 === 0) {
+      this.roomService.updatePlayback(roomId, { currentTime: Math.floor(time) });
     }
   }
 
