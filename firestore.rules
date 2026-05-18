@@ -3,17 +3,20 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Room Rules
     match /rooms/{roomId} {
-      // For now, allow anyone to read and write to rooms.
-      // In a production app, you would restrict 'write' to authenticated users
-      // and perhaps only allow the host to update certain playback fields.
-      allow read, write: if true;
-      
-      // Future-proofing:
-      // allow read: if true;
-      // allow create: if request.auth != null;
-      // allow update: if request.auth != null;
+      // 1. Allow reading rooms so users can join them
+      allow read: if true;
+
+      // 2. Allow creating a room. Ensure it starts with an empty queue and correct ID
+      allow create: if request.resource.data.roomConfig.id == roomId
+                    && request.resource.data.queue.size() == 0;
+
+      // 3. Protect updates: Enforce a maximum queue limit (50 items) to prevent database bloat and lock ownership
+      allow update: if request.resource.data.queue.size() <= 50
+                    && request.resource.data.roomConfig.ownerId == resource.data.roomConfig.ownerId;
+
+      // 4. Allow deleting rooms
+      allow delete: if true;
     }
     
   }
