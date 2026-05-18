@@ -145,7 +145,9 @@
 }
 
 .settings-trigger-btn:hover {
-    transform: rotate(12deg);
+    background: rgba(255, 255, 255, 0.08);
+    border-color: var(--glass-border-hover);
+    color: var(--text-primary);
 }
 
 .exit-btn {

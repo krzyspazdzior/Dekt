@@ -214,12 +214,29 @@ export class RoomService {
   async cleanupRooms(): Promise<void> {
     const now = Date.now();
     const fiveMinutesAgo = now - 300000;
+    const sixHoursAgo = now - 21600000; // 6 hours safety threshold for abandoned rooms
+    
     const roomsRef = collection(db, this.ROOMS_COLLECTION);
-    const q = query(roomsRef, where('emptySince', '<=', fiveMinutesAgo));
+    
+    const qEmpty = query(roomsRef, where('emptySince', '<=', fiveMinutesAgo));
+    const qAbandoned = query(roomsRef, where('roomConfig.createdAt', '<=', sixHoursAgo));
+    
     try {
-      const snapshot = await getDocs(q);
-      const deletePromises = snapshot.docs.map(roomDoc => deleteDoc(roomDoc.ref));
+      const [snapEmpty, snapAbandoned] = await Promise.all([
+        getDocs(qEmpty),
+        getDocs(qAbandoned)
+      ]);
+      
+      const uniqueDocs = new Map<string, any>();
+      snapEmpty.docs.forEach(d => uniqueDocs.set(d.id, d.ref));
+      snapAbandoned.docs.forEach(d => uniqueDocs.set(d.id, d.ref));
+      
+      const deletePromises = Array.from(uniqueDocs.values()).map(ref => deleteDoc(ref));
       await Promise.all(deletePromises);
+      
+      if (uniqueDocs.size > 0) {
+        console.log(`🧹 Cleaned up ${uniqueDocs.size} inactive/abandoned rooms.`);
+      }
     } catch (err) {
       console.error('❌ Cleanup Error:', err);
     }
