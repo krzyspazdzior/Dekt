@@ -1,7 +1,8 @@
 :host {
   display: block;
   width: 100%;
-  margin-top: auto; /* Push to bottom in flex containers */
+  margin-top: auto;
+  /* Push to bottom in flex containers */
 }
 
 .footer {
@@ -67,20 +68,27 @@
 }
 
 @keyframes heartbeat {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.15); }
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.15);
+  }
 }
 
 @media (max-width: 600px) {
   .footer {
     padding: 32px 16px 24px;
   }
-  
+
   .footer-meta {
     flex-direction: column;
     gap: 8px;
   }
-  
+
   .meta-separator {
     display: none;
   }
