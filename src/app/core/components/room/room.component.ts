@@ -6,11 +6,12 @@ import { Room, PlaybackStatus, VideoItem, ChatMessage, Role, Permissions } from 
 import { YoutubePlayerComponent } from '../youtube-player/youtube-player.component';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { FooterComponent } from '../../shared/footer/footer.component';
 
 @Component({
   selector: 'app-room',
   standalone: true,
-  imports: [YoutubePlayerComponent, FormsModule, CommonModule],
+  imports: [YoutubePlayerComponent, FormsModule, CommonModule, FooterComponent],
   templateUrl: './room.component.html',
   styleUrl: './room.component.css'
 })
@@ -22,7 +23,7 @@ export class RoomComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private roomService = inject(RoomService);
   private ytService = inject(YoutubeService);
-  
+
   room = signal<Room | undefined | null>(null);
   isOwner = signal<boolean>(false);
   newVideoUrl = signal<string>('');
@@ -33,7 +34,7 @@ export class RoomComponent implements OnInit, OnDestroy {
   // SETTINGS & ROLES
   isSettingsOpen = signal<boolean>(false);
   activeTab = signal<'general' | 'roles' | 'members'>('general');
-  
+
   // CHAT
   newMessage = signal<string>('');
   myUserId: string;
@@ -50,7 +51,7 @@ export class RoomComponent implements OnInit, OnDestroy {
     const r = this.room();
     if (!r) return { canQueue: false, canVote: false, canChat: false };
     if (this.isOwner()) return { canQueue: true, canVote: true, canChat: true };
-    
+
     const role = this.userRole();
     if (role) return role.permissions;
 
@@ -160,9 +161,9 @@ export class RoomComponent implements OnInit, OnDestroy {
   async updateDefaultPermission(perm: keyof Permissions, value: boolean) {
     const r = this.room();
     if (!r || !this.isOwner()) return;
-    const newSettings = { 
-      ...r.settings, 
-      defaultPermissions: { ...r.settings.defaultPermissions, [perm]: value } 
+    const newSettings = {
+      ...r.settings,
+      defaultPermissions: { ...r.settings.defaultPermissions, [perm]: value }
     };
     await this.roomService.updateSettings(r.roomConfig.id, newSettings);
   }
@@ -254,8 +255,15 @@ export class RoomComponent implements OnInit, OnDestroy {
 
     this.ytService.fetchVideoDetails(videoId, 'User').subscribe({
       next: async (videoItem) => {
+        const currentVideoId = this.room()?.playback?.currentVideoId;
+        const isQueueEmpty = !currentVideoId || currentVideoId === '';
+
         await this.roomService.addVideoToQueue(roomId, videoItem);
-        if (!this.room()?.playback.currentVideoId) this.playVideo(videoItem);
+        
+        if (isQueueEmpty) {
+          this.playVideo(videoItem, true);
+        }
+        
         this.newVideoUrl.set('');
         this.isLoadingVideo.set(false);
       },
@@ -266,10 +274,15 @@ export class RoomComponent implements OnInit, OnDestroy {
     });
   }
 
-  playVideo(video: VideoItem) {
-    if (!this.canControlPlayback()) return;
+  playVideo(video: VideoItem, force: boolean = false) {
+    if (!this.canControlPlayback() && !force) return;
     const roomId = this.room()?.roomConfig.id;
     if (roomId) {
+      // Proactive update for owner or if forced
+      if (this.player && (this.isOwner() || force)) {
+        this.player.seekTo(0);
+        this.player.play();
+      }
       this.roomService.updatePlayback(roomId, {
         currentVideoId: video.videoId,
         status: 'PLAYING',
@@ -279,14 +292,23 @@ export class RoomComponent implements OnInit, OnDestroy {
   }
 
   private handleSync(newRoomData: Room) {
-    if (!this.player) return;
-    if (!this.isOwner()) {
-      const serverTime = newRoomData.playback.currentTime;
-      const localTime = (this.player as any).player?.getCurrentTime?.() || 0;
-      if (Math.abs(serverTime - localTime) > 2) this.player.seekTo(serverTime);
-      if (newRoomData.playback.status === 'PLAYING') this.player.play();
-      if (newRoomData.playback.status === 'PAUSED') this.player.pause();
+    if (!this.player || this.isOwner()) return;
+
+    // Only sync if the video IDs match. If not, wait for the Input update to load the new video.
+    const serverVideoId = newRoomData.playback.currentVideoId;
+    const currentVideoId = this.room()?.playback?.currentVideoId;
+
+    if (serverVideoId !== currentVideoId) {
+       // Video is about to change, skip sync for this frame
+       return;
     }
+
+    const serverTime = newRoomData.playback.currentTime;
+    const localTime = (this.player as any).player?.getCurrentTime?.() || 0;
+    
+    if (Math.abs(serverTime - localTime) > 2) this.player.seekTo(serverTime);
+    if (newRoomData.playback.status === 'PLAYING') this.player.play();
+    if (newRoomData.playback.status === 'PAUSED') this.player.pause();
   }
 
   onPlayerStateChange(state: number) {
@@ -316,6 +338,48 @@ export class RoomComponent implements OnInit, OnDestroy {
     const roomId = currentRoom?.roomConfig.id;
     if (roomId && currentRoom?.playback.status === 'PLAYING' && Math.floor(time) % 2 === 0) {
       this.roomService.updatePlayback(roomId, { currentTime: Math.floor(time) });
+    }
+  }
+
+  formatDuration(seconds: number): string {
+    if (!seconds && seconds !== 0) return '0:00';
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    const secs = Math.floor(seconds % 60);
+
+    const secsStr = secs < 10 ? '0' + secs : secs;
+    if (hrs > 0) {
+      const minsStr = mins < 10 ? '0' + mins : mins;
+      return `${hrs}:${minsStr}:${secsStr}`;
+    }
+    return `${mins}:${secsStr}`;
+  }
+
+  async removeVideo(video: VideoItem) {
+    if (!this.isOwner()) return;
+    const roomId = this.room()?.roomConfig.id;
+    if (!roomId) return;
+
+    const currentRoom = this.room();
+    if (!currentRoom) return;
+
+    const isCurrentPlaying = currentRoom.playback.currentVideoId === video.videoId;
+
+    await this.roomService.removeVideoFromQueue(roomId, video);
+
+    if (isCurrentPlaying) {
+      const currentIndex = currentRoom.queue.findIndex(v => v.videoId === video.videoId);
+      const nextVideo = currentRoom.queue[currentIndex + 1] || currentRoom.queue[0];
+      
+      if (nextVideo && nextVideo.videoId !== video.videoId) {
+        this.playVideo(nextVideo);
+      } else {
+        await this.roomService.updatePlayback(roomId, {
+          currentVideoId: '',
+          status: 'PAUSED',
+          currentTime: 0
+        });
+      }
     }
   }
 

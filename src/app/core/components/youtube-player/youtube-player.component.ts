@@ -10,7 +10,7 @@ import { CommonModule } from '@angular/common';
 })
 export class YoutubePlayerComponent implements OnInit, OnChanges, OnDestroy {
   @Input() videoId: string | null = null;
-  @Input() showControls: boolean = false; 
+  @Input() showControls: boolean = false;
   @Output() stateChange = new EventEmitter<number>();
   @Output() timeUpdate = new EventEmitter<number>();
 
@@ -23,7 +23,7 @@ export class YoutubePlayerComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if (changes['videoId'] && !changes['videoId'].firstChange) {
+    if (changes['videoId']) {
       this.loadVideo(this.videoId);
     }
     if (changes['showControls'] && !changes['showControls'].firstChange) {
@@ -52,7 +52,7 @@ export class YoutubePlayerComponent implements OnInit, OnChanges, OnDestroy {
       videoId: this.videoId || '',
       playerVars: {
         autoplay: 0,
-        controls: this.showControls ? 1 : 0, 
+        controls: this.showControls ? 1 : 0,
         disablekb: 1,
         modestbranding: 1,
         rel: 0,

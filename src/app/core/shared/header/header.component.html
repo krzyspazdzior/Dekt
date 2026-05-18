@@ -1,0 +1,23 @@
+<nav class="navbar">
+  <div class="nav-inner">
+    <div class="nav-logo" (click)="goToLanding()">
+      <svg width="32" height="32" viewBox="0 0 48 48" fill="none">
+        <rect x="4" y="4" width="40" height="40" rx="12" fill="url(#hdrGrad)"/>
+        <path d="M20 16L32 24L20 32V16Z" fill="white"/>
+        <defs>
+          <linearGradient id="hdrGrad" x1="0" y1="0" x2="48" y2="48">
+            <stop stop-color="#7c3aed"/>
+            <stop offset="1" stop-color="#06b6d4"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <span>DEKT</span>
+    </div>
+    <div class="nav-actions">
+      @if (!isInRoom) {
+        <button class="nav-btn ghost" (click)="goToHome()">Join Room</button>
+        <button class="nav-btn solid" (click)="createNewRoom()">Create Room</button>
+      }
+    </div>
+  </div>
+</nav>

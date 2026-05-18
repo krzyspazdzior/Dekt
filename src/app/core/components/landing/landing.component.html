@@ -1,0 +1,171 @@
+<div class="landing-page">
+
+  <!-- ═══ NAVBAR ═══ -->
+  <nav class="navbar">
+    <div class="nav-inner">
+      <div class="nav-logo">
+        <svg width="32" height="32" viewBox="0 0 48 48" fill="none">
+          <rect x="4" y="4" width="40" height="40" rx="12" fill="url(#navGrad)"/>
+          <path d="M20 16L32 24L20 32V16Z" fill="white"/>
+          <defs>
+            <linearGradient id="navGrad" x1="0" y1="0" x2="48" y2="48">
+              <stop stop-color="#7c3aed"/>
+              <stop offset="1" stop-color="#06b6d4"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <span>DEKT</span>
+      </div>
+      <div class="nav-actions">
+        <button class="nav-btn ghost" (click)="goToHome()">Join Room</button>
+        <button class="nav-btn solid" (click)="createNewRoom()">Create Room</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ═══ HERO ═══ -->
+  <section class="hero">
+    <div class="hero-content">
+      <div class="badge">
+        <span class="badge-dot"></span>
+        <span>Real-time YouTube Sync</span>
+      </div>
+
+      <h1 class="hero-title">
+        Watch <span class="gradient-text">Together</span>,<br>
+        No Matter Where.
+      </h1>
+
+      <p class="hero-subtitle">
+        Create a room, share the link, and enjoy YouTube videos in perfect sync 
+        with your friends. Real-time playback, live chat, and shared queues.
+      </p>
+
+      <div class="hero-actions">
+        <button class="cta-btn primary" (click)="createNewRoom()">
+          <span>🚀</span>
+          <span>Create a Room — It's Free</span>
+        </button>
+        <button class="cta-btn outline" (click)="goToHome()">Join Existing Room →</button>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat">
+          <span class="stat-value">∞</span>
+          <span class="stat-label">Queue Size</span>
+        </div>
+        <div class="stat-sep"></div>
+        <div class="stat">
+          <span class="stat-value">&lt;1s</span>
+          <span class="stat-label">Sync Delay</span>
+        </div>
+        <div class="stat-sep"></div>
+        <div class="stat">
+          <span class="stat-value">Free</span>
+          <span class="stat-label">Forever</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="mock-player liquid-glass">
+        <div class="mock-screen">
+          <svg class="play-circle" width="72" height="72" viewBox="0 0 72 72" fill="none">
+            <circle cx="36" cy="36" r="34" fill="rgba(124,58,237,0.15)" stroke="rgba(124,58,237,0.35)" stroke-width="2"/>
+            <path d="M30 22L52 36L30 50V22Z" fill="white" opacity="0.85"/>
+          </svg>
+        </div>
+        <div class="mock-bar">
+          <div class="mock-progress"><div class="mock-fill"></div></div>
+          <div class="mock-dots"><span></span><span></span><span></span></div>
+        </div>
+      </div>
+      <div class="hero-glow"></div>
+    </div>
+  </section>
+
+  <!-- ═══ FEATURES ═══ -->
+  <section class="features" id="features">
+    <div class="section-head">
+      <span class="tag">Features</span>
+      <h2>Everything you need to watch together</h2>
+      <p>No downloads, no sign-ups. Just create a room and start watching.</p>
+    </div>
+
+    <div class="features-grid">
+      <div class="f-card liquid-glass">
+        <div class="f-icon violet">🔗</div>
+        <h3>Instant Sync</h3>
+        <p>Play, pause, seek — every action mirrors across all viewers with sub-second latency.</p>
+      </div>
+      <div class="f-card liquid-glass">
+        <div class="f-icon cyan">📋</div>
+        <h3>Shared Queue</h3>
+        <p>Add videos to a shared queue. Watch one after another with automatic progression.</p>
+      </div>
+      <div class="f-card liquid-glass">
+        <div class="f-icon rose">💬</div>
+        <h3>Live Chat</h3>
+        <p>React and discuss while watching. Built-in chat keeps conversation flowing.</p>
+      </div>
+      <div class="f-card liquid-glass">
+        <div class="f-icon amber">⚙️</div>
+        <h3>Room Control</h3>
+        <p>Manage roles, permissions, and control who can queue, vote, or chat.</p>
+      </div>
+      <div class="f-card liquid-glass">
+        <div class="f-icon emerald">⏭️</div>
+        <h3>Vote Skip</h3>
+        <p>Don't like the current track? Vote to skip. Democracy decides what plays next.</p>
+      </div>
+      <div class="f-card liquid-glass">
+        <div class="f-icon violet">👑</div>
+        <h3>Custom Roles</h3>
+        <p>Create roles with specific permissions and assign them for granular control.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ HOW IT WORKS ═══ -->
+  <section class="how">
+    <div class="section-head">
+      <span class="tag">How it works</span>
+      <h2>Up and running in seconds</h2>
+      <p>Three steps to start watching with friends.</p>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <h3>Create a Room</h3>
+        <p>Hit the button and get your own private room instantly. No account needed.</p>
+      </div>
+      <div class="step-line"></div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <h3>Share the Link</h3>
+        <p>Copy the invite link and send it to your friends. They join with a single click.</p>
+      </div>
+      <div class="step-line"></div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <h3>Watch Together</h3>
+        <p>Paste a YouTube link, hit play, and enjoy perfectly synced video with everyone.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ BOTTOM CTA ═══ -->
+  <section class="bottom-cta">
+    <div class="cta-card liquid-glass">
+      <h2>Ready to watch together?</h2>
+      <p>Create a room now and invite your friends — it takes less than 5 seconds.</p>
+      <button class="cta-btn primary" (click)="createNewRoom()">
+        <span>🚀</span>
+        <span>Create a Room</span>
+      </button>
+    </div>
+  </section>
+
+  <app-footer></app-footer>
+</div>

@@ -1,19 +1,57 @@
 <div class="home-container">
-  <div class="card">
-    <h1>DEKT 📺</h1>
-    <p>Watch YouTube together with friends in real-time.</p>
-    
-    <div class="actions">
-      <button class="primary-btn" (click)="createNewRoom()">🚀 Create New Room</button>
-      
-      <div class="divider">
-        <span>OR</span>
+  <div class="home-content">
+    <div class="card liquid-glass">
+      <div class="logo-area">
+        <div class="logo-icon">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <rect x="4" y="4" width="40" height="40" rx="12" fill="url(#grad)"/>
+            <path d="M20 16L32 24L20 32V16Z" fill="white"/>
+            <defs>
+              <linearGradient id="grad" x1="0" y1="0" x2="48" y2="48">
+                <stop stop-color="#7c3aed"/>
+                <stop offset="1" stop-color="#06b6d4"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <h1>DEKT</h1>
       </div>
+      <p class="subtitle">Watch YouTube together with friends in real-time.</p>
       
-      <div class="join-room">
-        <input [(ngModel)]="roomId" placeholder="Enter Room ID..." (keyup.enter)="joinRoom()" />
-        <button class="secondary-btn" (click)="joinRoom()" [disabled]="!roomId">Join</button>
+      <div class="actions">
+        <button id="create-room-btn" class="primary-btn" (click)="createNewRoom()">
+          <span class="btn-icon">🚀</span>
+          <span>Create New Room</span>
+        </button>
+        
+        <div class="divider">
+          <span>OR JOIN EXISTING</span>
+        </div>
+        
+        <div class="join-room">
+          <input id="room-id-input" [(ngModel)]="roomId" placeholder="Enter Room ID..." (keyup.enter)="joinRoom()" />
+          <button id="join-room-btn" class="secondary-btn" (click)="joinRoom()" [disabled]="!roomId">
+            Join
+            <span class="arrow">→</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="features">
+        <div class="feature">
+          <span class="feature-icon">🔗</span>
+          <span>Instant Sync</span>
+        </div>
+        <div class="feature">
+          <span class="feature-icon">💬</span>
+          <span>Live Chat</span>
+        </div>
+        <div class="feature">
+          <span class="feature-icon">🎵</span>
+          <span>Shared Queue</span>
+        </div>
       </div>
     </div>
   </div>
+  <app-footer></app-footer>
 </div>

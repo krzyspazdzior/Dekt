@@ -101,6 +101,13 @@ export class RoomService {
     });
   }
 
+  async removeVideoFromQueue(roomId: string, video: VideoItem): Promise<void> {
+    const roomRef = doc(db, this.ROOMS_COLLECTION, roomId);
+    return updateDoc(roomRef, {
+      queue: arrayRemove(video),
+    });
+  }
+
   async addMessage(roomId: string, message: ChatMessage): Promise<void> {
     const roomRef = doc(db, this.ROOMS_COLLECTION, roomId);
     return updateDoc(roomRef, {
