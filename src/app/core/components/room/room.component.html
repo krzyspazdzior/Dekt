@@ -96,7 +96,12 @@
           <div class="chat-input">
             <input [(ngModel)]="newMessage" placeholder="Type a message..." (keyup.enter)="sendMessage()"
               [disabled]="!permissions().canChat" />
-            <button (click)="sendMessage()" [disabled]="!permissions().canChat">🚀</button>
+            <button (click)="sendMessage()" [disabled]="!permissions().canChat">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
           </div>
         </section>
       </div>
@@ -180,7 +185,7 @@
             @for (memberId of room()?.members; track memberId) {
             <div class="member-item">
               <div class="member-info">
-                <span class="user-id">User {{ memberId.substring(5, 8) }}</span>
+                <span class="user-id">{{ room()?.memberNames?.[memberId] || ('User ' + memberId.substring(5, 8)) }}</span>
                 @if (memberId === room()?.roomConfig?.ownerId) {
                 <span class="owner-tag">👑 Owner</span>
                 }
@@ -209,6 +214,35 @@
     </div>
     }
     }
+  <!-- USERNAME CHOOSE MODAL -->
+  @if (showUsernameModal()) {
+  <div class="username-modal-overlay">
+    <div class="username-modal-card liquid-glass">
+      <div class="username-modal-logo">
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+          <rect x="4" y="4" width="40" height="40" rx="10" fill="url(#usernameGrad)" />
+          <path d="M20 16L32 24L20 32V16Z" fill="white" />
+          <defs>
+            <linearGradient id="usernameGrad" x1="0" y1="0" x2="48" y2="48">
+              <stop stop-color="#7c3aed" />
+              <stop offset="1" stop-color="#06b6d4" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <h2>Choose your nickname</h2>
+      <p>Enter a username to join the room and chat with friends.</p>
+      
+      <div class="username-input-wrapper">
+        <input [(ngModel)]="tempUsername" placeholder="Enter nickname..." (keyup.enter)="saveUsername()" maxlength="15" />
+        <button (click)="saveUsername()" [disabled]="!tempUsername.trim()">
+          Join Room
+          <span class="arrow">→</span>
+        </button>
+      </div>
+    </div>
   </div>
+  }
+
   <app-footer></app-footer>
 </div>

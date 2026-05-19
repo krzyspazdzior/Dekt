@@ -74,9 +74,18 @@ export class RoomService {
       },
       roles: [],
       memberRoles: {},
-      emptySince: null
+      memberNames: {},
+      emptySince: null,
+      lastHeartbeat: Date.now()
     };
     return setDoc(roomRef, initialRoom);
+  }
+
+  async updateHeartbeat(roomId: string): Promise<void> {
+    const roomRef = doc(db, this.ROOMS_COLLECTION, roomId);
+    return updateDoc(roomRef, {
+      lastHeartbeat: Date.now()
+    });
   }
 
   async updatePlayback(roomId: string, playbackUpdate: Partial<PlaybackState>): Promise<void> {
@@ -170,14 +179,19 @@ export class RoomService {
     return updateDoc(roomRef, updateObj);
   }
 
-  async joinRoom(roomId: string, userId: string): Promise<void> {
+  async joinRoom(roomId: string, userId: string, userName: string): Promise<void> {
     const roomRef = doc(db, this.ROOMS_COLLECTION, roomId);
     const roomSnap = await getDoc(roomRef);
     if (!roomSnap.exists()) return;
 
     const room = roomSnap.data() as Room;
     const currentMembers = room.members || [];
-    const updateObj: any = { members: arrayUnion(userId), emptySince: null };
+    const updateObj: any = { 
+      members: arrayUnion(userId), 
+      emptySince: null, 
+      lastHeartbeat: Date.now(),
+      [`memberNames.${userId}`]: userName
+    };
 
     if (currentMembers.length === 0) {
       updateObj['roomConfig.ownerId'] = userId;
@@ -219,16 +233,19 @@ export class RoomService {
     const roomsRef = collection(db, this.ROOMS_COLLECTION);
     
     const qEmpty = query(roomsRef, where('emptySince', '<=', fiveMinutesAgo));
+    const qHeartbeat = query(roomsRef, where('lastHeartbeat', '<=', fiveMinutesAgo));
     const qAbandoned = query(roomsRef, where('roomConfig.createdAt', '<=', sixHoursAgo));
     
     try {
-      const [snapEmpty, snapAbandoned] = await Promise.all([
+      const [snapEmpty, snapHeartbeat, snapAbandoned] = await Promise.all([
         getDocs(qEmpty),
+        getDocs(qHeartbeat),
         getDocs(qAbandoned)
       ]);
       
       const uniqueDocs = new Map<string, any>();
       snapEmpty.docs.forEach(d => uniqueDocs.set(d.id, d.ref));
+      snapHeartbeat.docs.forEach(d => uniqueDocs.set(d.id, d.ref));
       snapAbandoned.docs.forEach(d => uniqueDocs.set(d.id, d.ref));
       
       const deletePromises = Array.from(uniqueDocs.values()).map(ref => deleteDoc(ref));

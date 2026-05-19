@@ -56,6 +56,7 @@ export class YoutubePlayerComponent implements OnInit, OnChanges, OnDestroy {
         disablekb: 1,
         modestbranding: 1,
         rel: 0,
+        playsinline: 1,
         origin: window.location.origin
       },
       events: {

@@ -7,6 +7,9 @@
   },
   "hosting": {
     "public": "dist/dekt/browser",
+    "predeploy": [
+      "npm run build"
+    ],
     "ignore": [
       "firebase.json",
       "**/.*",

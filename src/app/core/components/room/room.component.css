@@ -992,3 +992,115 @@ app-youtube-player:hover {
         align-items: center;
     }
 }
+
+/* Username Modal styles */
+.username-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 8, 12, 0.85);
+    backdrop-filter: blur(20px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    animation: fadeIn 0.4s ease-out;
+    padding: 20px;
+}
+
+.username-modal-card {
+    background: rgba(18, 18, 26, 0.7);
+    backdrop-filter: blur(40px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-xl);
+    width: 100%;
+    max-width: 440px;
+    padding: 40px 32px;
+    text-align: center;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+}
+
+.username-modal-logo {
+    display: inline-flex;
+    margin-bottom: 20px;
+}
+
+.username-modal-card h2 {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #fff 0%, #a0a0b0 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.username-modal-card p {
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 32px;
+}
+
+.username-input-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+}
+
+.username-input-wrapper input {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-md);
+    padding: 14px 20px;
+    color: var(--text-primary);
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+    text-align: center;
+    transition: all var(--transition-smooth);
+}
+
+.username-input-wrapper input:focus {
+    border-color: var(--accent-violet);
+    box-shadow: 0 0 0 3px var(--accent-violet-dim);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.username-input-wrapper button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 20px;
+    background: linear-gradient(135deg, var(--accent-violet), #6d28d9);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-md);
+    font-weight: 700;
+    font-size: 15px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all var(--transition-smooth);
+    box-shadow: 0 4px 20px var(--accent-violet-glow);
+}
+
+.username-input-wrapper button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px var(--accent-violet-glow);
+}
+
+.username-input-wrapper button:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.username-input-wrapper button .arrow {
+    transition: transform var(--transition-fast);
+    font-size: 16px;
+}
+
+.username-input-wrapper button:hover:not(:disabled) .arrow {
+    transform: translateX(4px);
+}

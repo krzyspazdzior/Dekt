@@ -68,5 +68,7 @@ export interface Room {
   settings: RoomSettings;
   roles: Role[];
   memberRoles: Record<string, string>;
+  memberNames?: Record<string, string>;
   emptySince: number | null;
+  lastHeartbeat?: number;
 }

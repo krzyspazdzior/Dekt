@@ -11,9 +11,19 @@ service cloud.firestore {
       allow create: if request.resource.data.roomConfig.id == roomId
                     && request.resource.data.queue.size() == 0;
 
-      // 3. Protect updates: Enforce a maximum queue limit (50 items) to prevent database bloat and lock ownership
+      // 3. Protect updates: Enforce a maximum queue limit (50 items), lock ownership, and restrict chat (max 100 messages, max 200 chars per message) to prevent document bloat.
       allow update: if request.resource.data.queue.size() <= 50
-                    && request.resource.data.roomConfig.ownerId == resource.data.roomConfig.ownerId;
+                    && request.resource.data.roomConfig.ownerId == resource.data.roomConfig.ownerId
+                    && (
+                      !('messages' in request.resource.data) || 
+                      (
+                        request.resource.data.messages.size() <= 100 &&
+                        (
+                          request.resource.data.messages.size() == 0 ||
+                          request.resource.data.messages[request.resource.data.messages.size() - 1].text.size() <= 200
+                        )
+                      )
+                    );
 
       // 4. Allow deleting rooms
       allow delete: if true;

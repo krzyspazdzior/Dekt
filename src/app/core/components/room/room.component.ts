@@ -30,6 +30,8 @@ export class RoomComponent implements OnInit, OnDestroy {
   isLoadingVideo = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
   copySuccess = signal<boolean>(false);
+  showUsernameModal = signal<boolean>(false);
+  tempUsername = '';
 
   // SETTINGS & ROLES
   isSettingsOpen = signal<boolean>(false);
@@ -38,6 +40,7 @@ export class RoomComponent implements OnInit, OnDestroy {
   // CHAT
   newMessage = signal<string>('');
   myUserId: string;
+  private heartbeatInterval: any;
 
   // PERMISSIONS LOGIC
   userRole = computed(() => {
@@ -98,8 +101,6 @@ export class RoomComponent implements OnInit, OnDestroy {
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
-      this.roomService.joinRoom(id, this.myUserId);
-
       this.roomService.getRoom(id).subscribe({
         next: (data) => {
           if (data) {
@@ -120,11 +121,47 @@ export class RoomComponent implements OnInit, OnDestroy {
           this.room.set(undefined);
         }
       });
+
+      const savedName = localStorage.getItem('dekt_username');
+      if (savedName) {
+        this.completeJoin(id);
+      } else {
+        this.showUsernameModal.set(true);
+      }
+
       window.addEventListener('beforeunload', () => this.leaveRoom());
     }
   }
 
+  private completeJoin(id: string) {
+    const savedName = localStorage.getItem('dekt_username') || ('User ' + this.myUserId.substring(5, 8));
+    this.roomService.joinRoom(id, this.myUserId, savedName);
+
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval);
+    }
+    this.heartbeatInterval = setInterval(() => {
+      this.roomService.updateHeartbeat(id);
+    }, 30000);
+  }
+
+  saveUsername() {
+    const name = this.tempUsername.trim();
+    if (!name) return;
+
+    localStorage.setItem('dekt_username', name);
+    this.showUsernameModal.set(false);
+
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.completeJoin(id);
+    }
+  }
+
   ngOnDestroy() {
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval);
+    }
     this.leaveRoom();
   }
 
@@ -221,10 +258,11 @@ export class RoomComponent implements OnInit, OnDestroy {
     const roomId = this.room()?.roomConfig.id;
     if (!text || !roomId || !this.permissions().canChat) return;
 
+    const savedName = localStorage.getItem('dekt_username') || ('User ' + this.myUserId.substring(5, 8));
     const message: ChatMessage = {
       id: Math.random().toString(36).substring(2, 11),
       userId: this.myUserId,
-      userName: 'User ' + this.myUserId.substring(5, 8),
+      userName: savedName,
       text: text,
       timestamp: Date.now()
     };
@@ -253,7 +291,8 @@ export class RoomComponent implements OnInit, OnDestroy {
     this.isLoadingVideo.set(true);
     this.errorMessage.set(null);
 
-    this.ytService.fetchVideoDetails(videoId, 'User').subscribe({
+    const savedName = localStorage.getItem('dekt_username') || 'User';
+    this.ytService.fetchVideoDetails(videoId, savedName).subscribe({
       next: async (videoItem) => {
         const currentVideoId = this.room()?.playback?.currentVideoId;
         const isQueueEmpty = !currentVideoId || currentVideoId === '';

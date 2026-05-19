@@ -236,6 +236,31 @@ h1 {
     font-size: 40px;
   }
 
+  .join-room {
+    flex-direction: column;
+    background: transparent;
+    border: none;
+    padding: 0;
+    gap: 10px;
+  }
+  
+  .join-room input {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  
+  .secondary-btn {
+    padding: 14px 24px;
+    justify-content: center;
+    border-radius: var(--radius-md);
+    width: 100%;
+    box-sizing: border-box;
+  }
+
   .features {
     flex-direction: column;
     gap: 10px;

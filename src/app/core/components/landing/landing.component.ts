@@ -14,7 +14,6 @@ import { FooterComponent } from '../../shared/footer/footer.component';
 export class LandingComponent {
   private router = inject(Router);
   private roomService = inject(RoomService);
-  roomId = '';
 
   async createNewRoom() {
     const id = Math.random().toString(36).substring(2, 9);
@@ -23,12 +22,6 @@ export class LandingComponent {
 
     await this.roomService.createRoom(id, userId);
     this.router.navigate(['/room', id]);
-  }
-
-  joinRoom() {
-    if (this.roomId.trim()) {
-      this.router.navigate(['/room', this.roomId.trim()]);
-    }
   }
 
   goToHome() {
